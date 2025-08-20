@@ -1,0 +1,3 @@
+To Build multimodal-app: docker build -t multimodal-app .
+
+docker run -p 5000:5000 multimodal-app

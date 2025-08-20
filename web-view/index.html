@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MultiModal Content Generator</title>
+    <!-- Inter font for clean, modern typography -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap">
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Preloader overlay */
+        .preloader-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        /* Modal for messages */
+        .message-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 60;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Preloader overlay with a spinner -->
+    <div id="preloader" class="preloader-overlay hidden">
+        <svg class="animate-spin h-10 w-10 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+    </div>
+
+    <!-- Message modal for displaying errors or info -->
+    <div id="messageModal" class="message-modal hidden w-full max-w-sm bg-white p-6 rounded-xl shadow-lg border border-gray-300">
+        <h3 id="modalTitle" class="text-xl font-bold mb-2 text-gray-800">Error</h3>
+        <p id="modalMessage" class="text-gray-700"></p>
+        <button id="closeModalBtn" class="mt-4 w-full py-2 px-4 rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">Close</button>
+    </div>
+
+    <div class="w-full max-w-2xl bg-white p-8 rounded-xl shadow-lg">
+        <!-- Logo Image -->
+        <div class="flex justify-center mb-4">
+            <img src="" alt="Placeholder Logo" class="w-60 h-15 ">
+        </div>
+        
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">MultiModal Content Generator</h1>
+        <p class="text-center text-gray-600 mb-8">
+            Your Central AI EcoSystem
+        </p>
+
+        <!-- Model selection buttons -->
+        <div class="flex justify-center space-x-4 mb-8">
+            <button id="showTextBtn" class="px-6 py-2 rounded-lg font-medium transition-colors border border-transparent">
+                IQChat
+            </button>
+            <button id="showVisionBtn" class="px-6 py-2 rounded-lg font-medium transition-colors border border-transparent">
+                IQVision
+            </button>
+            <button id="showDocBtn" class="px-6 py-2 rounded-lg font-medium transition-colors border border-transparent">
+                IQDocs
+            </button>
+            <button id="showVideoBtn" class="px-6 py-2 rounded-lg font-medium transition-colors border border-transparent">
+                IQVideo
+            </button>
+        </div>
+
+        <!-- Form container -->
+        <div id="formContainer" class="relative">
+            <!-- Text Form -->
+            <div id="textFormContainer" data-model="text" class="space-y-4">
+                <form id="textForm" class="space-y-4">
+                    <div>
+                        <label for="textPrompt" class="block text-sm font-medium text-gray-700"></label>
+                        <textarea id="textPrompt" name="prompt" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2" placeholder="Write a short poem about a rainy day."></textarea>
+                    </div>
+                    <button type="submit" id="textSubmitBtn" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                        <span id="textButtonText">Get Response</span>
+                        <svg id="textLoadingSpinner" class="hidden animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Vision Form (hidden by default) -->
+            <div id="visionFormContainer" data-model="vision" class="hidden space-y-4">
+                <form id="visionForm" class="space-y-4">
+                    <div>
+                        <label for="imageUpload" class="block text-sm font-medium text-gray-700">Select Image</label>
+                        <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+                            <div class="space-y-1 text-center">
+                                <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                                    <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m-4-4v-4m0 0H8m20-4a4 4 0 00-4-4V8h-8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                <div class="flex text-sm text-gray-600">
+                                    <label for="imageUpload" class="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
+                                        <span>Upload a file</span>
+                                        <input id="imageUpload" name="image" type="file" class="sr-only" accept="image/*">
+                                    </label>
+                                    <p class="pl-1">or drag and drop</p>
+                                </div>
+                                <p id="fileName" class="text-xs text-gray-500"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="visionPrompt" class="block text-sm font-medium text-gray-700">Your Prompt (Optional)</label>
+                        <textarea id="visionPrompt" name="prompt" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2" placeholder="What is this a picture of?"></textarea>
+                    </div>
+                    <button type="submit" id="visionSubmitBtn" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                        <span id="visionButtonText">Get Response</span>
+                        <svg id="visionLoadingSpinner" class="hidden animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Document Forms (hidden by default) -->
+            <div id="docFormContainer" data-model="doc" class="hidden space-y-4">
+                <!-- Document Upload Form -->
+                <form id="docUploadForm" class="space-y-4">
+                    <div>
+                        <label for="docUpload" class="block text-sm font-medium text-gray-700">Select Document (.txt, .docx, .pdf, .xlsx, .csv)</label>
+                        <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+                            <div class="space-y-1 text-center">
+                                <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    <path d="M14 2v6h6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    <path d="M10 12h4m-4 4h4m-4 4h4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                <div class="flex text-sm text-gray-600">
+                                    <label for="docUpload" class="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
+                                        <span>Upload a file</span>
+                                        <input id="docUpload" name="file" type="file" class="sr-only" accept=".txt,.docx,.pdf,.xlsx,.csv">
+                                    </label>
+                                    <p class="pl-1">or drag and drop</p>
+                                </div>
+                                <p id="docFileName" class="text-xs text-gray-500"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" id="docUploadBtn" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                        <span id="docUploadBtnText">Process Document</span>
+                        <svg id="docUploadLoadingSpinner" class="hidden animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </form>
+
+                <!-- Document Query Form (hidden initially) -->
+                <form id="docQueryForm" class="hidden space-y-4">
+                    <div>
+                        <label for="docPrompt" class="block text-sm font-medium text-gray-700">Enter a question about the document</label>
+                        <textarea id="docPrompt" name="prompt" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2" placeholder="What is the main topic of this document?"></textarea>
+                    </div>
+                    <button type="submit" id="docQueryBtn" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                        <span id="docQueryBtnText">Get Response</span>
+                        <svg id="docQueryLoadingSpinner" class="hidden animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Video Form (hidden by default) -->
+            <div id="videoFormContainer" data-model="video" class="hidden space-y-4">
+                <form id="videoForm" class="space-y-4">
+                    <div>
+                        <label for="videoPrompt" class="block text-sm font-medium text-gray-700">Enter a prompt to generate a video</label>
+                        <textarea id="videoPrompt" name="prompt" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2" placeholder="A futuristic city with flying cars at night."></textarea>
+                    </div>
+                    <button type="submit" id="videoSubmitBtn" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                        <span id="videoButtonText">Get Response</span>
+                        <svg id="videoLoadingSpinner" class="hidden animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Response display area -->
+        <div class="mt-8 pt-8 border-t border-gray-300">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Response:</h2>
+            <div id="responseContainer" class="p-4 bg-gray-50 rounded-md border border-gray-200">
+                <p id="responseText" class="text-gray-700 whitespace-pre-wrap">Your response will appear here.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const textForm = document.getElementById('textForm');
+            const textPromptInput = document.getElementById('textPrompt');
+            const textSubmitBtn = document.getElementById('textSubmitBtn');
+
+            const visionForm = document.getElementById('visionForm');
+            const visionFile = document.getElementById('imageUpload');
+            const visionPromptInput = document.getElementById('visionPrompt');
+            const visionSubmitBtn = document.getElementById('visionSubmitBtn');
+            const fileNameSpan = document.getElementById('fileName');
+            
+            const docUploadForm = document.getElementById('docUploadForm');
+            const docUploadFile = document.getElementById('docUpload');
+            const docFileNameSpan = document.getElementById('docFileName');
+            const docQueryForm = document.getElementById('docQueryForm');
+            const docPromptInput = document.getElementById('docPrompt');
+            
+            const videoForm = document.getElementById('videoForm');
+            const videoPromptInput = document.getElementById('videoPrompt');
+
+            const responseContainer = document.getElementById('responseContainer');
+            const responseText = document.getElementById('responseText');
+            const preloader = document.getElementById('preloader');
+            const messageModal = document.getElementById('messageModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalMessage = document.getElementById('modalMessage');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const showTextBtn = document.getElementById('showTextBtn');
+            const showVisionBtn = document.getElementById('showVisionBtn');
+            const showDocBtn = document.getElementById('showDocBtn');
+            const showVideoBtn = document.getElementById('showVideoBtn');
+            const allForms = document.querySelectorAll('#formContainer > div');
+
+            // Show a message modal
+            function showMessage(title, message, isError = false) {
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                modalTitle.classList.toggle('text-red-600', isError);
+                modalTitle.classList.toggle('text-gray-800', !isError);
+                messageModal.classList.remove('hidden');
+            }
+
+            // Function to handle loading state
+            function setLoadingState(isLoading) {
+                preloader.classList.toggle('hidden', !isLoading);
+                document.body.classList.toggle('pointer-events-none', isLoading);
+            }
+            
+            // Handle file name display for the vision form
+            visionFile.addEventListener('change', () => {
+                if (visionFile.files.length > 0) {
+                    fileNameSpan.textContent = visionFile.files[0].name;
+                } else {
+                    fileNameSpan.textContent = '';
+                }
+            });
+            
+            // Handle file name display for the doc form
+            docUploadFile.addEventListener('change', () => {
+                if (docUploadFile.files.length > 0) {
+                    docFileNameSpan.textContent = docUploadFile.files[0].name;
+                } else {
+                    docFileNameSpan.textContent = '';
+                }
+            });
+
+            // Function to switch forms
+            function switchForms(modelType) {
+                allForms.forEach(form => {
+                    if (form.getAttribute('data-model') === modelType) {
+                        form.classList.remove('hidden');
+                    } else {
+                        form.classList.add('hidden');
+                    }
+                });
+
+                // Update button styles
+                const allButtons = [showTextBtn, showVisionBtn, showDocBtn, showVideoBtn];
+                allButtons.forEach(btn => {
+                    btn.classList.remove('bg-blue-600', 'text-white', 'hover:bg-blue-700');
+                    btn.classList.add('text-gray-600', 'hover:bg-gray-200');
+                });
+                
+                const selectedButton = document.getElementById(`show${modelType.charAt(0).toUpperCase() + modelType.slice(1)}Btn`);
+                if (selectedButton) {
+                    selectedButton.classList.add('bg-blue-600', 'text-white', 'hover:bg-blue-700');
+                    selectedButton.classList.remove('text-gray-600', 'hover:bg-gray-200');
+                }
+            }
+
+            // Add event listeners for the model selection buttons
+            showTextBtn.addEventListener('click', () => {
+                switchForms('text');
+            });
+
+            showVisionBtn.addEventListener('click', () => {
+                switchForms('vision');
+            });
+            
+            showDocBtn.addEventListener('click', () => {
+                switchForms('doc');
+            });
+            
+            showVideoBtn.addEventListener('click', () => {
+                switchForms('video');
+            });
+
+            // Initial state: show the text form
+            switchForms('text');
+
+            // Handle the text form submission
+            textForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                responseText.textContent = '';
+                setLoadingState(true);
+
+                const prompt = textPromptInput.value;
+                if (!prompt) {
+                    setLoadingState(false);
+                    showMessage('Missing Prompt', 'Please enter a prompt for the text model.', true);
+                    return;
+                }
+
+                try {
+                    const response = await fetch('http://localhost:5000/api/get-text-response', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ prompt: prompt })
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.error || `HTTP error! status: ${response.status}`);
+                    }
+                    responseText.textContent = data.response;
+                } catch (error) {
+                    console.error('Error:', error);
+                    showMessage('Request Failed', `An error occurred: ${error.message}`, true);
+                } finally {
+                    setLoadingState(false);
+                }
+            });
+
+            // Handle the vision form submission
+            visionForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                responseText.textContent = '';
+                setLoadingState(true);
+
+                const file = visionFile.files[0];
+                const prompt = visionPromptInput.value;
+
+                if (!file) {
+                    setLoadingState(false);
+                    showMessage('Missing Image', 'Please select an image file.', true);
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('image', file);
+                formData.append('prompt', prompt);
+
+                try {
+                    const response = await fetch('http://localhost:5000/api/get-vision-response', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.error || `HTTP error! status: ${response.status}`);
+                    }
+                    responseText.textContent = data.response;
+                } catch (error) {
+                    console.error('Error:', error);
+                    showMessage('Request Failed', `An error occurred: ${error.message}`, true);
+                } finally {
+                    setLoadingState(false);
+                }
+            });
+            
+            // Handle the document upload form submission
+            docUploadForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                responseText.textContent = '';
+                setLoadingState(true);
+
+                const file = docUploadFile.files[0];
+                if (!file) {
+                    setLoadingState(false);
+                    showMessage('Missing File', 'Please select a document to process.', true);
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                try {
+                    const response = await fetch('http://localhost:5000/api/process-document', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.error || `HTTP error! status: ${response.status}`);
+                    }
+                    // Show a success message and switch forms
+                    responseText.textContent = data.message;
+                    docUploadForm.classList.add('hidden');
+                    docQueryForm.classList.remove('hidden');
+
+                } catch (error) {
+                    console.error('Error:', error);
+                    showMessage('Processing Failed', `An error occurred: ${error.message}`, true);
+                } finally {
+                    setLoadingState(false);
+                }
+            });
+
+            // Handle the document query form submission
+            docQueryForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                responseText.textContent = '';
+                setLoadingState(true);
+
+                const prompt = docPromptInput.value;
+                if (!prompt) {
+                    setLoadingState(false);
+                    showMessage('Missing Prompt', 'Please enter a question to query the document.', true);
+                    return;
+                }
+
+                try {
+                    const response = await fetch('http://localhost:5000/api/query-document', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ prompt: prompt })
+                    });
+                    
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.error || `HTTP error! status: ${response.status}`);
+                    }
+                    responseText.textContent = data.response;
+                } catch (error) {
+                    console.error('Error:', error);
+                    showMessage('Query Failed', `An error occurred: ${error.message}`, true);
+                } finally {
+                    setLoadingState(false);
+                }
+            });
+            
+            // Handle the video form submission (Placeholder)
+            videoForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                responseText.textContent = '';
+                setLoadingState(true);
+                
+                const prompt = videoPromptInput.value;
+                if (!prompt) {
+                    setLoadingState(false);
+                    showMessage('Missing Prompt', 'Please enter a prompt for video generation.', true);
+                    return;
+                }
+
+                try {
+                    const response = await fetch('http://localhost:5000/api/generate-video', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ prompt: prompt })
+                    });
+                    
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.error || `HTTP error! status: ${response.status}`);
+                    }
+                    responseText.textContent = data.response;
+                } catch (error) {
+                    console.error('Error:', error);
+                    showMessage('Request Failed', `An error occurred: ${error.message}`, true);
+                } finally {
+                    setLoadingState(false);
+                }
+            });
+
+            // Close the message modal
+            closeModalBtn.addEventListener('click', () => {
+                messageModal.classList.add('hidden');
+            });
+        });
+    </script>
+</body>
+</html>

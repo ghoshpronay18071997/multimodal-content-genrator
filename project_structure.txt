@@ -1,0 +1,13 @@
+├── .env
+├── .gitignore
+├── app.py
+├── Dockerfile
+├── notebooks/
+├── project_structure.txt
+├── requirements.txt
+├── src/
+│   └── services/
+│       ├── genrate_text_content.py
+│       └── genrate_vision_content.py
+├── test_data/
+└── VERSION
